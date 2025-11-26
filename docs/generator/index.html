@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор ссылок</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .required {
+            color: #e74c3c;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        input[type="text"].error {
+            border-color: #e74c3c;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        .result-link {
+            word-break: break-all;
+            color: #667eea;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .copy-btn {
+            margin-top: 15px;
+            padding: 10px;
+            background: #28a745;
+            font-size: 14px;
+        }
+
+        .copy-btn:hover {
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+        }
+
+        .copy-btn.copied {
+            background: #6c757d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Генератор ссылок</h1>
+        <form id="linkForm">
+            <div class="form-group">
+                <label for="url">Ссылка</label>
+                <input 
+                    type="text" 
+                    id="url" 
+                    name="url" 
+                    value="https://quantprofit.ai/thank-you-sms/"
+                    placeholder="https://quantprofit.ai/thank-you-sms/"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="linkId">linkId <span class="required">*</span></label>
+                <input 
+                    type="text" 
+                    id="linkId" 
+                    name="linkId" 
+                    placeholder="Введите linkId"
+                    required
+                >
+                <div class="error-message" id="linkIdError">Это поле обязательно для заполнения</div>
+            </div>
+
+            <div class="form-group">
+                <label for="brandPrefix">brandPrefix <span class="required">*</span></label>
+                <input 
+                    type="text" 
+                    id="brandPrefix" 
+                    name="brandPrefix" 
+                    placeholder="Введите brandPrefix"
+                    required
+                >
+                <div class="error-message" id="brandPrefixError">Это поле обязательно для заполнения</div>
+            </div>
+
+            <button type="submit">Сгенерировать ссылку</button>
+        </form>
+
+        <div class="result" id="result">
+            <div class="result-label">Сгенерированная ссылка:</div>
+            <div class="result-link" id="resultLink"></div>
+            <button type="button" class="copy-btn" id="copyBtn">Копировать</button>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('linkForm');
+        const linkIdInput = document.getElementById('linkId');
+        const brandPrefixInput = document.getElementById('brandPrefix');
+        const linkIdError = document.getElementById('linkIdError');
+        const brandPrefixError = document.getElementById('brandPrefixError');
+        const result = document.getElementById('result');
+        const resultLink = document.getElementById('resultLink');
+        const copyBtn = document.getElementById('copyBtn');
+
+        // Валидация полей
+        function validateField(input, errorElement) {
+            if (!input.value.trim()) {
+                input.classList.add('error');
+                errorElement.classList.add('show');
+                return false;
+            } else {
+                input.classList.remove('error');
+                errorElement.classList.remove('show');
+                return true;
+            }
+        }
+
+        // Обработка отправки формы
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const linkIdValid = validateField(linkIdInput, linkIdError);
+            const brandPrefixValid = validateField(brandPrefixInput, brandPrefixError);
+
+            if (linkIdValid && brandPrefixValid) {
+                const baseUrl = document.getElementById('url').value.trim() || 'https://quantprofit.ai/thank-you-sms/';
+                const linkId = linkIdInput.value.trim();
+                const brandPrefix = brandPrefixInput.value.trim();
+
+                // Убираем слеш в конце URL, если есть
+                const cleanUrl = baseUrl.replace(/\/$/, '');
+
+                // Формируем итоговую ссылку
+                const generatedLink = `${cleanUrl}/?linkId=${encodeURIComponent(linkId)}&brand=${encodeURIComponent(brandPrefix)}`;
+
+                // Показываем результат
+                resultLink.textContent = generatedLink;
+                result.classList.add('show');
+
+                // Прокрутка к результату
+                result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        });
+
+        // Валидация при вводе
+        linkIdInput.addEventListener('input', function() {
+            if (this.value.trim()) {
+                this.classList.remove('error');
+                linkIdError.classList.remove('show');
+            }
+        });
+
+        brandPrefixInput.addEventListener('input', function() {
+            if (this.value.trim()) {
+                this.classList.remove('error');
+                brandPrefixError.classList.remove('show');
+            }
+        });
+
+        // Копирование ссылки
+        copyBtn.addEventListener('click', function() {
+            const link = resultLink.textContent;
+            navigator.clipboard.writeText(link).then(function() {
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = 'Скопировано!';
+                copyBtn.classList.add('copied');
+                
+                setTimeout(function() {
+                    copyBtn.textContent = originalText;
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            }).catch(function(err) {
+                console.error('Ошибка копирования:', err);
+                alert('Не удалось скопировать ссылку');
+            });
+        });
+    </script>
+</body>
+</html>
+
